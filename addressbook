@@ -1,0 +1,72 @@
+#!/bin/bash
+
+# Назва файлу, який буде нашою "базою даних"
+DB_FILE=".addressbook_data.txt"
+
+# Перевіряємо, чи існує файл БД, і створюємо його, якщо ні.
+touch "$DB_FILE"
+
+# Перший аргумент - це команда (list, new, і т.д.)
+COMMAND="$1"
+
+case "$COMMAND" in
+    new)
+        if [ "$#" -ne 3 ]; then
+            echo "Помилка: Неправильна кількість аргументів для 'new'." >&2
+            echo "Використання: $0 new \"<ім'я>\" <email>" >&2
+            exit 1
+        fi
+        
+        NAME="$2"
+        EMAIL="$3"
+        
+        echo "$NAME $EMAIL" >> "$DB_FILE"
+        echo "Запис додано: $NAME - $EMAIL"
+        ;;
+        
+    list)
+        if [ ! -s "$DB_FILE" ]; then
+            # ВИПРАВЛЕНО: Прибрано крапку в кінці
+            echo "Адресна книга порожня"
+        else
+            cat "$DB_FILE"
+        fi
+        ;;
+        
+    remove)
+        if [ "$#" -ne 2 ]; then
+            echo "Помилка: Необхідно вказати ім'я для видалення." >&2
+            echo "Використання: $0 remove \"<ім'я>\"" >&2
+            exit 1
+        fi
+        
+        NAME_TO_REMOVE="$2"
+        
+        grep -v "^$NAME_TO_REMOVE " "$DB_FILE" > "$DB_FILE.tmp"
+        mv "$DB_FILE.tmp" "$DB_FILE"
+        echo "Записи для '$NAME_TO_REMOVE' видалено."
+        ;;
+
+    clear)
+        > "$DB_FILE"
+        echo "Адресну книгу очищено."
+        ;;
+        
+    lookup)
+        if [ "$#" -ne 2 ]; then
+            echo "Помилка: Необхідно вказати ім'я для пошуку." >&2
+            echo "Використання: $0 lookup \"<ім'я>\"" >&2
+            exit 1
+        fi
+        
+        NAME_TO_LOOKUP="$2"
+        
+        grep "^$NAME_TO_LOOKUP " "$DB_FILE"
+        ;;
+        
+    *)
+        echo "Невідома команда: '$COMMAND'" >&2
+        echo "Доступні команди: new, list, remove, clear, lookup" >&2
+        exit 1
+        ;;
+esac
